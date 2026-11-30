@@ -1087,7 +1087,7 @@ class FakeOsModule:
         try:
             stat_result = self.stat(path, follow_symlinks=follow_symlinks)
         except OSError as os_error:
-            if os_error.errno == errno.ENOENT:
+            if os_error.errno in (errno.ENOENT, errno.ENOTDIR):
                 return False
             raise
         if is_root():
