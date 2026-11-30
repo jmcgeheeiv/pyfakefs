@@ -339,7 +339,9 @@ class FakeFileOpen:
                 file_object.set_contents("")
         else:
             if open_modes.must_exist:
-                self.filesystem.raise_os_error(errno.ENOENT, file_path)
+                self.filesystem.raise_os_error(
+                    self.filesystem.missing_path_errno(file_path), file_path
+                )
             if self.filesystem.islink(file_path):
                 link_object = self.filesystem.resolve(file_path, follow_symlinks=False)
                 assert link_object.contents is not None

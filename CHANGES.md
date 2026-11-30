@@ -7,6 +7,10 @@ The released versions correspond to PyPI releases.
 
 ### Fixes
 
+* `open` for reading, `os.rename` and `os.link` on a path below a regular file
+  now raise `ENOTDIR` instead of `ENOENT` under Posix, and `os.access` returns
+  `False` for such a path instead of raising
+
 * path operations on paths with too long path components now correctly raise
   `ENAMETOOLONG` under Posix
   (see [issue #1374](https://github.com/pytest-dev/pyfakefs/issues/1374))

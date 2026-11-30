@@ -759,6 +759,20 @@ class FakeFileOpenTest(FakeFileOpenTestBase):
         file_path = self.os.path.join(file_path, "baz")
         self.assert_raises_os_error(errno.ENOENT, self.open, file_path, "w")
 
+    def test_open_for_reading_raises_if_parent_is_file_posix(self):
+        self.check_posix_only()
+        file_path = self.make_path("bar")
+        self.create_file(file_path)
+        file_path = self.os.path.join(file_path, "baz")
+        self.assert_raises_os_error(errno.ENOTDIR, self.open, file_path)
+
+    def test_open_for_reading_raises_if_parent_is_file_windows(self):
+        self.check_windows_only()
+        file_path = self.make_path("bar")
+        self.create_file(file_path)
+        file_path = self.os.path.join(file_path, "baz")
+        self.assert_raises_os_error(errno.ENOENT, self.open, file_path)
+
     def check_open_with_trailing_sep(self, error_nr):
         # regression test for #362
         path = self.make_path("foo") + self.os.path.sep

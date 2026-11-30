@@ -1666,6 +1666,23 @@ class FakeFilesystem:
 
         return None, None
 
+    def missing_path_errno(self, path: AnyPath) -> int:
+        """Return the error number for a path that does not exist: `ENOTDIR`
+        under Posix if one of its ancestors is a regular file
+        (as in `open("file/name")`), `ENOENT` otherwise."""
+        if self.is_windows_fs:
+            return errno.ENOENT
+        path_str = to_string(self.make_string_path(path))
+        parent = self.splitpath(self._path_without_trailing_separators(path_str))[0]
+        while parent and self.exists(parent):
+            if not self.isdir(parent):
+                return errno.ENOTDIR
+            next_parent = self.splitpath(parent)[0]
+            if next_parent == parent:
+                break
+            parent = next_parent
+        return errno.ENOENT
+
     def exists(self, file_path: AnyPath, check_link: bool = False) -> bool:
         """Return true if a path points to an existing file system object.
 
@@ -2172,7 +2189,7 @@ class FakeFilesystem:
         new_path = self.absnormpath(new_path)
         self._check_component_length(old_path)
         if not self.exists(old_path, check_link=True):
-            self.raise_os_error(errno.ENOENT, old_path, 2)
+            self.raise_os_error(self.missing_path_errno(old_path), old_path, 2)
         self._check_component_length(new_path)
         if ends_with_sep:
             self._handle_broken_link_with_trailing_sep(old_path)
@@ -2974,7 +2991,7 @@ class FakeFilesystem:
         try:
             old_file = self.resolve(old_path_str, follow_symlinks=follow_symlinks)
         except OSError:
-            self.raise_os_error(errno.ENOENT, old_path_str)
+            self.raise_os_error(self.missing_path_errno(old_path_str), old_path_str)
 
         self._check_component_length(new_path_normalized)
 

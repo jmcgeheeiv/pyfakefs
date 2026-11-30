@@ -1103,6 +1103,28 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         self.create_file(file_path)
         self.os.rename(file_path, new_file_path)
 
+    def test_rename_with_source_parent_file_raises_posix(self):
+        self.check_posix_only()
+        file_path = self.make_path("foo")
+        self.create_file(file_path)
+        self.assert_raises_os_error(
+            errno.ENOTDIR,
+            self.os.rename,
+            self.os.path.join(file_path, "baz"),
+            self.make_path("new"),
+        )
+
+    def test_rename_with_source_parent_file_raises_windows(self):
+        self.check_windows_only()
+        file_path = self.make_path("foo")
+        self.create_file(file_path)
+        self.assert_raises_os_error(
+            errno.ENOENT,
+            self.os.rename,
+            self.os.path.join(file_path, "baz"),
+            self.make_path("new"),
+        )
+
     def test_rename_with_target_parent_file_raises_posix(self):
         self.check_posix_only()
         file_path = self.make_path("foo", "baz")
@@ -1709,6 +1731,18 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         self.assertTrue(self.os.path.exists(source))
         self.assertEqual(self.os.listdir(self.os.path.dirname(source)), ["source"])
 
+    def test_link_raises_if_source_parent_is_file_posix(self):
+        self.check_posix_only()
+        skip_if_symlink_not_supported()
+        file_path = self.make_path("foo")
+        self.create_file(file_path)
+        self.assert_raises_os_error(
+            errno.ENOTDIR,
+            self.os.link,
+            self.os.path.join(file_path, "baz"),
+            self.make_path("link"),
+        )
+
     def test_symlink_raises_on_embedded_null_byte(self):
         source = self.make_path("source")
         self.createTestFile(source)
@@ -2138,6 +2172,13 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         self.assertTrue(
             self.os.access(link_path, self.rw, follow_symlinks=follow_symlinks)
         )
+
+    def test_access_path_below_file(self):
+        path = self.make_path("some_file")
+        self.create_file(path)
+        below_file = self.os.path.join(path, "child")
+        self.assertFalse(self.os.access(below_file, self.os.F_OK))
+        self.assertFalse(self.os.access(below_file, self.os.R_OK))
 
     def test_access_non_existent_file(self):
         # set up
