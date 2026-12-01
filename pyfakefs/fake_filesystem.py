@@ -966,7 +966,7 @@ class FakeFilesystem:
         file_object = self.resolve(
             path, follow_symlinks, allow_fd=allow_fd, check_owner=True
         )
-        if not self.is_windows_fs:
+        if not self.is_windows_fs and not isinstance(path, int):
             self.raise_for_filepath_ending_with_separator(
                 path, file_object, follow_symlinks
             )
