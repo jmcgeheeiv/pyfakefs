@@ -3358,6 +3358,28 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         finally:
             self.os.close(fd)
 
+    def test_chmod_utime_truncate_of_file_with_trailing_separator(self):
+        self.check_posix_only()
+        if self.use_real_fs() and self.is_macos:
+            self.skipTest("The real macOS does not always reject the path")
+        base = self.make_path("foo")
+        self.create_dir(base)
+        file_path = self.os.path.join(base, "file")
+        self.create_file(file_path, contents="content")
+        paths = [file_path + self.os.sep]
+        if not self.filesystem or not self.filesystem.is_windows_fs:
+            link_path = self.os.path.join(base, "link")
+            self.os.symlink(file_path, link_path)
+            paths.append(link_path + self.os.sep)
+        for path in paths:
+            self.assert_raises_os_error(errno.ENOTDIR, self.os.chmod, path, 0o600)
+            self.assert_raises_os_error(errno.ENOTDIR, self.os.utime, path)
+            self.assert_raises_os_error(errno.ENOTDIR, self.os.truncate, path, 1)
+        self.assertEqual(7, self.os.path.getsize(file_path))
+        # a directory with a trailing separator is accepted
+        self.os.chmod(base + self.os.sep, 0o755)
+        self.os.utime(base + self.os.sep)
+
 
 class RealOsModuleTest(FakeOsModuleTest):
     def use_real_fs(self):

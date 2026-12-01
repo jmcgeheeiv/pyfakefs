@@ -7,6 +7,9 @@ The released versions correspond to PyPI releases.
 
 ### Fixes
 
+* `os.chmod`, `os.utime` and `os.truncate` on a regular file path that ends with
+  a separator now raise `ENOTDIR` under Posix, instead of changing the file
+
 * `open` for reading, `os.rename` and `os.link` on a path below a regular file
   now raise `ENOTDIR` instead of `ENOENT` under Posix, and `os.access` returns
   `False` for such a path instead of raising
