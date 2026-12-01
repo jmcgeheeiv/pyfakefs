@@ -3360,8 +3360,8 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
 
     def test_chmod_utime_truncate_of_file_with_trailing_separator(self):
         self.check_posix_only()
-        if self.use_real_fs() and self.is_pypy and self.is_macos:
-            self.skipTest("The real utime of PyPy accepts the path on macOS")
+        if self.use_real_fs() and self.is_macos:
+            self.skipTest("The real macOS does not always reject the path")
         base = self.make_path("foo")
         self.create_dir(base)
         file_path = self.os.path.join(base, "file")
