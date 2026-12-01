@@ -966,6 +966,10 @@ class FakeFilesystem:
         file_object = self.resolve(
             path, follow_symlinks, allow_fd=allow_fd, check_owner=True
         )
+        if not self.is_windows_fs:
+            self.raise_for_filepath_ending_with_separator(
+                path, file_object, follow_symlinks
+            )
         if self.is_windows_fs and not force_unix_mode:
             if mode & helpers.PERM_WRITE:
                 file_object.st_mode = file_object.st_mode | 0o222
@@ -1007,6 +1011,10 @@ class FakeFilesystem:
         self._handle_utime_arg_errors(ns, times)
 
         file_object = self.resolve(path, follow_symlinks, allow_fd=True)
+        if not self.is_windows_fs:
+            self.raise_for_filepath_ending_with_separator(
+                path, file_object, follow_symlinks
+            )
         if times is not None:
             for file_time in times:
                 if not isinstance(file_time, (int, float)):

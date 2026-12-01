@@ -1011,6 +1011,8 @@ class FakeOsModule:
         if length < 0 and not self.filesystem.is_windows_fs:
             self.filesystem.raise_os_error(errno.EINVAL, path)
         file_object = self.filesystem.resolve(path)
+        if not self.filesystem.is_windows_fs:
+            self.filesystem.raise_for_filepath_ending_with_separator(path, file_object)
         if (
             not isinstance(file_object, FakeDirectory)
             and not is_root()
