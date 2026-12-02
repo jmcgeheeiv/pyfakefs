@@ -342,6 +342,11 @@ class FakeFileOpen:
                 self.filesystem.raise_os_error(
                     self.filesystem.missing_path_errno(file_path), file_path
                 )
+            if not self.filesystem.is_windows_fs and (
+                self.filesystem.is_filepath_ending_with_separator(file_path)
+            ):
+                # a trailing separator requires a directory
+                self.filesystem.raise_os_error(errno.ENOTDIR, file_path)
             if self.filesystem.islink(file_path):
                 link_object = self.filesystem.resolve(file_path, follow_symlinks=False)
                 assert link_object.contents is not None

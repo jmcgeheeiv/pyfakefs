@@ -773,6 +773,24 @@ class FakeFileOpenTest(FakeFileOpenTestBase):
         file_path = self.os.path.join(file_path, "baz")
         self.assert_raises_os_error(errno.ENOENT, self.open, file_path)
 
+    def test_open_file_with_trailing_separator_raises_posix(self):
+        self.check_posix_only()
+        if self.use_real_fs() and self.is_macos:
+            self.skipTest("The real macOS does not always reject the path")
+        base = self.make_path("foo")
+        self.create_dir(base)
+        file_path = self.os.path.join(base, "file")
+        self.create_file(file_path, contents="content")
+        link_path = self.os.path.join(base, "link")
+        self.os.symlink(file_path, link_path)
+        for path in (file_path, link_path):
+            for mode in ("r", "w", "a", "x"):
+                self.assert_raises_os_error(
+                    errno.ENOTDIR, self.open, path + self.os.sep, mode
+                )
+        with self.open(file_path) as f:
+            self.assertEqual("content", f.read())
+
     def check_open_with_trailing_sep(self, error_nr):
         # regression test for #362
         path = self.make_path("foo") + self.os.path.sep
