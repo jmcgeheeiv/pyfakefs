@@ -1682,8 +1682,10 @@ class FakeFilesystem:
             return errno.ENOENT
         path_str = to_string(self.make_string_path(path))
         if self.is_filepath_ending_with_separator(path_str):
-            # a trailing separator requires a directory
-            return errno.ENOTDIR
+            without_separator = self._path_without_trailing_separators(path_str)
+            if self.exists(without_separator) and not self.isdir(without_separator):
+                # a trailing separator requires a directory
+                return errno.ENOTDIR
         parent = self.splitpath(self._path_without_trailing_separators(path_str))[0]
         while parent and self.exists(parent):
             if not self.isdir(parent):

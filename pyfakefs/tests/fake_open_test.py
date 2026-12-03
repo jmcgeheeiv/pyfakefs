@@ -791,6 +791,16 @@ class FakeFileOpenTest(FakeFileOpenTestBase):
         with self.open(file_path) as f:
             self.assertEqual("content", f.read())
 
+    def test_open_missing_path_with_trailing_separator_raises_enoent_posix(self):
+        self.check_posix_only()
+        base = self.make_path("foo")
+        self.create_dir(base)
+        missing = self.os.path.join(base, "missing") + self.os.sep
+        self.assert_raises_os_error(errno.ENOENT, self.open, missing)
+        dangling = self.os.path.join(base, "dangling")
+        self.os.symlink(self.os.path.join(base, "nothing"), dangling)
+        self.assert_raises_os_error(errno.ENOENT, self.open, dangling + self.os.sep)
+
     def check_open_with_trailing_sep(self, error_nr):
         # regression test for #362
         path = self.make_path("foo") + self.os.path.sep
