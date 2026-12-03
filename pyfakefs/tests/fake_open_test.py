@@ -785,8 +785,13 @@ class FakeFileOpenTest(FakeFileOpenTestBase):
         self.os.symlink(file_path, link_path)
         for path in (file_path, link_path):
             for mode in ("r", "w", "a", "x"):
+                # Linux creates a file with O_CREAT only after the trailing
+                # separator is checked to be a directory entry, and reports EISDIR
+                expected = (
+                    errno.ENOTDIR if mode == "r" or self.is_macos else errno.EISDIR
+                )
                 self.assert_raises_os_error(
-                    errno.ENOTDIR, self.open, path + self.os.sep, mode
+                    expected, self.open, path + self.os.sep, mode
                 )
         with self.open(file_path) as f:
             self.assertEqual("content", f.read())

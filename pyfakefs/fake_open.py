@@ -342,10 +342,13 @@ class FakeFileOpen:
                 self.filesystem.raise_os_error(
                     self.filesystem.missing_path_errno(file_path), file_path
                 )
-            if not self.filesystem.is_windows_fs and (
-                self.filesystem.is_filepath_ending_with_separator(file_path)
+            if (
+                self.filesystem.is_macos
+                and self.filesystem.is_filepath_ending_with_separator(file_path)
+                and self.filesystem.missing_path_errno(file_path) == errno.ENOTDIR
             ):
-                # a trailing separator requires a directory
+                # macOS checks that a trailing separator is for a directory
+                # before it tries to create the file (Linux reports EISDIR)
                 self.filesystem.raise_os_error(errno.ENOTDIR, file_path)
             if self.filesystem.islink(file_path):
                 link_object = self.filesystem.resolve(file_path, follow_symlinks=False)
