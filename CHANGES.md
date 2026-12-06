@@ -7,6 +7,9 @@ The released versions correspond to PyPI releases.
 
 ### Fixes
 
+* `os.symlink` now rejects a target containing an embedded null byte with
+  `ValueError`, without creating the link, as in the real filesystem
+
 * `os.chmod`, `os.utime` and `os.truncate` on a regular file path that ends with
   a separator now raise `ENOTDIR` under Posix, instead of changing the file
 

@@ -1756,6 +1756,15 @@ class FakeOsModuleTest(FakeOsModuleTestBase):
         self.assertTrue(self.os.path.exists(source))
         self.assertEqual(self.os.listdir(self.os.path.dirname(source)), ["source"])
 
+    def test_symlink_rejects_null_byte_in_target(self):
+        for index, target in enumerate(("ta\x00rget", b"ta\x00rget")):
+            with self.subTest(target=target):
+                link = self.make_path(f"link{index}")
+                if isinstance(target, bytes):
+                    link = os.fsencode(link)
+                self.assertRaises(ValueError, self.os.symlink, target, link)
+                self.assertFalse(self.os.path.lexists(link))
+
     def test_mkdir_raises_on_symlink_in_posix(self):
         self.check_posix_only()
         base_path = self.make_path("foo", "bar")
