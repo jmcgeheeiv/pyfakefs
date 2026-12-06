@@ -2909,6 +2909,7 @@ class FakeFilesystem:
         link_path = self.make_string_path(file_path)
         link_target_path = self.make_string_path(link_target)
         check_for_null_bytes(link_path)
+        check_for_null_bytes(link_target_path)
         link_path = self.normcase(link_path)
         # the link path cannot end with a path separator
         if self.ends_with_path_separator(link_path):
