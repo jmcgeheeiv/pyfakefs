@@ -270,6 +270,28 @@ class TestPatchingImports(TestPyfakefsUnittestBase):
         contents = pyfakefs.tests.import_as_example.file_contents2(file_path)
         self.assertEqual("abc", contents)
 
+    def test_import_fnmatch(self):
+        self.fs.os = OSType.WINDOWS
+        self.assertTrue(pyfakefs.tests.import_as_example.fnmatch_name("B.TXT", "*.txt"))
+        self.assertEqual(
+            ["B.TXT"],
+            pyfakefs.tests.import_as_example.fnmatch_names(["B.TXT"], "*.txt"),
+        )
+        self.assertEqual(
+            ["B.TXT"],
+            pyfakefs.tests.import_as_example.my_fnmatch_names(["B.TXT"], "*.txt"),
+        )
+        self.fs.os = OSType.LINUX
+        self.assertFalse(
+            pyfakefs.tests.import_as_example.fnmatch_name("B.TXT", "*.txt")
+        )
+        self.assertEqual(
+            [], pyfakefs.tests.import_as_example.fnmatch_names(["B.TXT"], "*.txt")
+        )
+        self.assertEqual(
+            [], pyfakefs.tests.import_as_example.my_fnmatch_names(["B.TXT"], "*.txt")
+        )
+
 
 class TestPatchingDefaultArgs(fake_filesystem_unittest.TestCase):
     def setUp(self):
@@ -302,6 +324,7 @@ class TestAttributesWithFakeModuleNames(TestPyfakefsUnittestBase):
         self.assertEqual(module_with_attributes.path, "path attribute value")
         self.assertEqual(module_with_attributes.pathlib, "pathlib attribute value")
         self.assertEqual(module_with_attributes.shutil, "shutil attribute value")
+        self.assertEqual(module_with_attributes.fnmatch, "fnmatch attribute value")
         self.assertEqual(module_with_attributes.io, "io attribute value")
 
 

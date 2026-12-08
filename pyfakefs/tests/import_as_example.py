@@ -15,10 +15,13 @@ Example module that is used for testing modules that import file system modules
 to be patched under another name.
 """
 
+import fnmatch as my_fnmatch
 import os as my_os
 import pathlib
 import sys
 from builtins import open as bltn_open
+from fnmatch import filter as fnmatch_filter
+from fnmatch import fnmatch
 from os import path, stat
 from os import stat as my_stat
 from os.path import exists, isdir, isfile, islink
@@ -117,6 +120,21 @@ def open_this_file():
 def return_this_file_path():
     """Works only in real fs"""
     return Path(__file__)
+
+
+def fnmatch_name(name, pat):
+    # tests patching `fnmatch` imported from fnmatch
+    return fnmatch(name, pat)
+
+
+def fnmatch_names(names, pat):
+    # tests patching `filter` imported from fnmatch
+    return fnmatch_filter(names, pat)
+
+
+def my_fnmatch_names(names, pat):
+    # tests patching `fnmatch` imported under other name
+    return my_fnmatch.filter(names, pat)
 
 
 class TestDefaultArg:
