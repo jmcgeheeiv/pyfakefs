@@ -38,6 +38,7 @@ to `:py:class`pyfakefs.fake_filesystem_unittest.TestCase`.
 
 import _io  # type:ignore[import]
 import doctest
+import fnmatch
 import functools
 import genericpath
 import glob
@@ -69,6 +70,7 @@ from pyfakefs import (
     fake_file,
     fake_filesystem,
     fake_filesystem_shutil,
+    fake_fnmatch,
     fake_io,
     fake_open,
     fake_os,
@@ -540,6 +542,7 @@ class Patcher:
         None,
         fake_filesystem,
         fake_filesystem_shutil,
+        fake_fnmatch,
         fake_os,
         fake_io,
         fake_open,
@@ -551,6 +554,7 @@ class Patcher:
         os,
         io,
         _io,
+        fnmatch,
         genericpath,
         os.path,
     }
@@ -814,6 +818,7 @@ class Patcher:
         self._fake_module_classes = {
             "os": fake_os.FakeOsModule,
             "shutil": fake_filesystem_shutil.FakeShutilModule,
+            "fnmatch": fake_fnmatch.FakeFnmatchModule,
             "io": fake_io.FakeIoModule,
             "pathlib": fake_pathlib_module,
         }

@@ -15,12 +15,15 @@
 """Test for glob using fake_filesystem."""
 
 import contextlib
+import fnmatch
 import glob
 import os
 import sys
 import unittest
 
 from pyfakefs import fake_filesystem_unittest
+from pyfakefs.fake_filesystem_unittest import Pause
+from pyfakefs.tests.test_utils import RealFsTestMixin
 
 
 class FakeGlobUnitTest(fake_filesystem_unittest.TestCase):
@@ -85,6 +88,108 @@ class FakeGlobUnitTest(fake_filesystem_unittest.TestCase):
     def test_has_magic(self):
         self.assertTrue(glob.has_magic("["))
         self.assertFalse(glob.has_magic("a"))
+
+
+class RealFsTestCase(fake_filesystem_unittest.TestCase, RealFsTestMixin):
+    def __init__(self, methodName="runTest"):
+        fake_filesystem_unittest.TestCase.__init__(self, methodName)
+        RealFsTestMixin.__init__(self)
+
+    def setUp(self):
+        RealFsTestMixin.setUp(self)
+        self.cwd = os.getcwd()
+        self.filesystem = None
+        if not self.use_real_fs():
+            self.setUpPyfakefs()
+            self.filesystem = self.fs
+            self.create_basepath()
+        self.os = os
+        self.open = open
+
+    def tearDown(self):
+        RealFsTestMixin.tearDown(self)
+
+
+class FakeFnmatchAndGlobOSTest(RealFsTestCase):
+    def _assert_posix_fnmatch_and_glob(self):
+        root_dir = self.make_path("d")
+        self.create_file(self.os.path.join(root_dir, "B.TXT"))
+
+        self.assertFalse(fnmatch.fnmatch("B.TXT", "*.txt"))
+        self.assertEqual([], fnmatch.filter(["B.TXT"], "*.txt"))
+        self.assertEqual(["B.TXT"], fnmatch.filter(["B.TXT"], "*.TXT"))
+        self.assertEqual([], glob.glob("*.txt", root_dir=root_dir))
+        self.assertEqual(["B.TXT"], glob.glob("*.TXT", root_dir=root_dir))
+        if sys.version_info >= (3, 14):
+            self.assertEqual(["B.TXT"], fnmatch.filterfalse(["B.TXT"], "*.txt"))
+
+    def test_fnmatch_and_glob_windows(self):
+        self.check_windows_only()
+        root_dir = self.make_path("d")
+        self.create_file(self.os.path.join(root_dir, "B.TXT"))
+        self.create_file(self.os.path.join(root_dir, "sub", "C.TXT"))
+
+        self.assertTrue(fnmatch.fnmatch("B.TXT", "*.txt"))
+        self.assertEqual(["B.TXT"], fnmatch.filter(["B.TXT"], "*.txt"))
+        self.assertEqual(["B.TXT"], fnmatch.filter(["B.TXT"], "*.TXT"))
+        self.assertEqual(["B.TXT"], glob.glob("*.txt", root_dir=root_dir))
+        self.assertEqual(["B.TXT"], glob.glob("*.TXT", root_dir=root_dir))
+        self.assertEqual(["B.TXT"], list(glob.iglob("*.txt", root_dir=root_dir)))
+        self.assertEqual(
+            [self.os.path.join(root_dir, "B.TXT")],
+            glob.glob(self.os.path.join(root_dir, "*.txt")),
+        )
+        root_dir_fwd = root_dir.replace("\\", "/")
+        self.assertEqual(
+            [self.os.path.join(root_dir_fwd, "B.TXT")],
+            glob.glob(f"{root_dir_fwd}/*.txt"),
+        )
+        self.assertEqual(
+            ["B.TXT", self.os.path.join("sub", "C.TXT")],
+            sorted(glob.glob("**/*.txt", root_dir=root_dir, recursive=True)),
+        )
+        if sys.version_info >= (3, 14):
+            self.assertEqual([], fnmatch.filterfalse(["B.TXT"], "*.txt"))
+
+    def test_fnmatch_and_glob_linux(self):
+        self.check_linux_only()
+        self._assert_posix_fnmatch_and_glob()
+
+    def test_fnmatch_and_glob_macos(self):
+        self.check_macos_only()
+        self._assert_posix_fnmatch_and_glob()
+
+    def test_fnmatch_bytes_and_separators_windows(self):
+        self.check_windows_only()
+        self.assertTrue(fnmatch.fnmatch(b"B.TXT", b"*.txt"))
+        self.assertEqual([b"B.TXT"], fnmatch.filter([b"B.TXT", b"a.md"], b"*.txt"))
+        self.assertTrue(fnmatch.fnmatch("a/B.TXT", r"a\*.txt"))
+        self.assertEqual([r"a\B.TXT"], fnmatch.filter([r"a\B.TXT"], "a/*.txt"))
+
+    def test_fnmatch_bytes_and_separators_posix(self):
+        self.check_posix_only()
+        self.assertFalse(fnmatch.fnmatch(b"B.TXT", b"*.txt"))
+        self.assertEqual([], fnmatch.filter([b"B.TXT", b"a.md"], b"*.txt"))
+        self.assertFalse(fnmatch.fnmatch("a/B.TXT", r"a\*.txt"))
+
+    def test_fnmatch_forwarded_attributes(self):
+        self.assertTrue(fnmatch.fnmatchcase("b.txt", "*.txt"))
+        self.assertFalse(fnmatch.fnmatchcase("B.TXT", "*.txt"))
+        self.assertIn("translate", fnmatch.__all__)
+        self.assertTrue(bool(fnmatch.translate("*.txt")))
+
+    def test_fnmatch_pause(self):
+        self.skip_real_fs()
+        with Pause(self.fs):
+            self.assertEqual(
+                sys.platform == "win32",
+                fnmatch.fnmatch("B.TXT", "*.txt"),
+            )
+
+
+class RealFnmatchAndGlobOSTest(FakeFnmatchAndGlobOSTest):
+    def use_real_fs(self):
+        return True
 
 
 if __name__ == "__main__":
