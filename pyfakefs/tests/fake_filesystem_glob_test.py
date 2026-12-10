@@ -22,7 +22,6 @@ import sys
 import unittest
 
 from pyfakefs import fake_filesystem_unittest
-from pyfakefs.fake_filesystem import OSType
 from pyfakefs.fake_filesystem_unittest import Pause
 from pyfakefs.tests.test_utils import RealFsTestMixin
 
@@ -110,12 +109,6 @@ class RealFsTestCase(fake_filesystem_unittest.TestCase, RealFsTestMixin):
     def tearDown(self):
         RealFsTestMixin.tearDown(self)
 
-    def _set_simulated_os(self, os_type):
-        if not self.use_real_fs():
-            self.fs.os = os_type
-            self.base_path = None
-            self.create_basepath()
-
 
 class FakeFnmatchAndGlobOSTest(RealFsTestCase):
     def _assert_posix_fnmatch_and_glob(self):
@@ -132,7 +125,6 @@ class FakeFnmatchAndGlobOSTest(RealFsTestCase):
 
     def test_fnmatch_and_glob_windows(self):
         self.check_windows_only()
-        self._set_simulated_os(OSType.WINDOWS)
         root_dir = self.make_path("d")
         self.create_file(self.os.path.join(root_dir, "B.TXT"))
         self.create_file(self.os.path.join(root_dir, "sub", "C.TXT"))
@@ -149,11 +141,11 @@ class FakeFnmatchAndGlobOSTest(RealFsTestCase):
         )
         root_dir_fwd = root_dir.replace("\\", "/")
         self.assertEqual(
-            [f"{root_dir_fwd}\\B.TXT"],
+            [self.os.path.join(root_dir_fwd, "B.TXT")],
             glob.glob(f"{root_dir_fwd}/*.txt"),
         )
         self.assertEqual(
-            [r"B.TXT", r"sub\C.TXT"],
+            ["B.TXT", self.os.path.join("sub", "C.TXT")],
             sorted(glob.glob("**/*.txt", root_dir=root_dir, recursive=True)),
         )
         if sys.version_info >= (3, 14):
@@ -161,17 +153,14 @@ class FakeFnmatchAndGlobOSTest(RealFsTestCase):
 
     def test_fnmatch_and_glob_linux(self):
         self.check_linux_only()
-        self._set_simulated_os(OSType.LINUX)
         self._assert_posix_fnmatch_and_glob()
 
     def test_fnmatch_and_glob_macos(self):
         self.check_macos_only()
-        self._set_simulated_os(OSType.MACOS)
         self._assert_posix_fnmatch_and_glob()
 
     def test_fnmatch_bytes_and_separators_windows(self):
         self.check_windows_only()
-        self._set_simulated_os(OSType.WINDOWS)
         self.assertTrue(fnmatch.fnmatch(b"B.TXT", b"*.txt"))
         self.assertEqual([b"B.TXT"], fnmatch.filter([b"B.TXT", b"a.md"], b"*.txt"))
         self.assertTrue(fnmatch.fnmatch("a/B.TXT", r"a\*.txt"))
@@ -179,7 +168,6 @@ class FakeFnmatchAndGlobOSTest(RealFsTestCase):
 
     def test_fnmatch_bytes_and_separators_posix(self):
         self.check_posix_only()
-        self._set_simulated_os(OSType.MACOS if self.is_macos else OSType.LINUX)
         self.assertFalse(fnmatch.fnmatch(b"B.TXT", b"*.txt"))
         self.assertEqual([], fnmatch.filter([b"B.TXT", b"a.md"], b"*.txt"))
         self.assertFalse(fnmatch.fnmatch("a/B.TXT", r"a\*.txt"))
