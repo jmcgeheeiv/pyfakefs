@@ -10,6 +10,10 @@ The released versions correspond to PyPI releases.
 * `os.sendfile` now accepts the `out_fd` and `in_fd` keyword arguments
   as the real function does
 
+* fixed `fnmatch.filter` and `glob.glob` not matching uppercase filenames when
+  simulating Windows under Posix
+  (see [issue #1345](https://github.com/pytest-dev/pyfakefs/issues/1345))
+
 * `os.chmod`, `os.utime` and `os.truncate` on a regular file path that ends with
   a separator now raise `ENOTDIR` under Posix, instead of changing the file
 
